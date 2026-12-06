@@ -292,3 +292,14 @@ cd drift && make test      # rule tables, then builds ref/dr2fixed and compares;
   property; without sheet-kinds the sheet is limited to those sections. Checked: min-dist 12 on
   end-A-lead12-r4 keeps exactly the dist 14/13/12 catalysts; min-period 4 on a 30 s a5 spark-oscillator
   run keeps 197 oscillators, all p4+, no other kinds; adding min-spark-gap 2 keeps 11, all gap 2.
+
+## 2026-12-05: finish lost printed results
+- User report: fewer results come out of finish than drift prints. Repro: B3/S23-q4i, max-changed 12,
+  size 6x6, skip oscillator, 120 s one thread: 11 fizzles printed, finish listed 6 catalysts.
+  Causes: (1) fizzles with a reaction area over 8 cells were dropped before finishing unless
+  --all / no-rechange / push / output-dist (4 here, 6x10 and 6x11); (2) fizzles were grouped by the
+  history picture alone, which merged #1 and #6 (same picture, different change counts).
+- Now every fizzle is finished; groups are (history, change counts); long ones are listed after the
+  short catalysts (old order with --all, drifter configs or output-dist), marked `reaction area HxW`.
+  The footer counts results not listed again because they share a rotor/reaction with a listed one.
+  Same repro: 11 printed -> 11 catalysts. tests/convtest.py passes; `make test` not rerun (C++ untouched).

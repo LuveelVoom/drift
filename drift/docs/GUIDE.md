@@ -230,8 +230,11 @@ non-isotropic rules (the rotor descriptor folds reflections).
 
 Last is "Damaging oscillators": the reactions themselves, with the spark that
 broke part of the still life. `finish.py --clean-only` leaves
-out both, `--max-cells N` drops big patterns, and `--all` adds long fizzles
-and oscillators that don't reach a `must-reach` area in their own cycle.
+out both, `--max-cells N` drops big patterns, and `--all` adds oscillators
+that don't reach a `must-reach` area in their own cycle. Catalysts whose reaction
+area is more than 8 cells long (often a signal running along a short wire) are
+listed after the others, marked with their reaction area; `--all` drops that
+ordering.
 
 **`my-results.txt`** holds drift's raw results: partial patterns, with unknown
 cells left open. Useful lines:

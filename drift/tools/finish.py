@@ -443,8 +443,9 @@ def main():
     ap.add_argument("--jsonl", help="results file (default: <config>-results.jsonl)")
     ap.add_argument("--out", help="output file (default: <config>-finished.txt)")
     ap.add_argument("--all", action="store_true",
-                    help="also list oscillators without a spark in their cycle, and long fizzles "
-                         "(always listed when the config uses no-rechange or push)")
+                    help="also list oscillators without a spark in their cycle, and don't put catalysts with a "
+                         "reaction area over 8 cells after the others (they aren't put last when the "
+                         "config uses no-rechange, push or output-dist)")
     ap.add_argument("--clean-only", action="store_true", help="don't list damaging oscillators, or the oscillators found in them")
     ap.add_argument("--keep-trivial", action="store_true",
                     help="list trivial oscillators (rotor parts more than 2 cells apart, so they can't "
@@ -523,12 +524,14 @@ def main():
     init = (a.config, table, a.seconds, L.cnf_cache())
 
     # 1. group the results (one entry per distinct rotor / reaction / signal)
-    # Long thin fizzles are usually a signal running along a short wire. That's
-    # noise in most searches, but the point of a drifter search.
+    # Long fizzles (reaction area over 8 cells) are often a signal running along a
+    # short wire: noise in most searches, so they're listed after the short ones.
+    # In a drifter search they're the point, and with output-dist every fizzle was
+    # printed for its output: there they keep the usual order.
     drifters = bool(re.search(r"^\s*(no-rechange|push)\b", open(a.config).read(), re.M))
-    # With output-dist, every fizzle was printed for an output that reaches away from
-    # the spark (a spark converter): list them whatever their size.
     out_dist = int(L.config_setting(a.config, "output-dist") or 0)
+    long_last = not (a.all or drifters or out_dist)
+    long_fizzle = lambda res: max(map(int, res["history"].split()[2].split("x"))) > 8
     groups = collections.defaultdict(list)
     rotor_db = L.rotor_db_path(a.config)
     fizzles = []
@@ -540,14 +543,14 @@ def main():
             groups[(k, res["rotor"])].append(res)
         elif k == "fizzle":
             fizzles.append(res)
-            h, w = map(int, res["history"].split()[2].split("x"))
-            if max(h, w) <= 8 or a.all or drifters or out_dist:
-                groups[(k, res["history"])].append(res)
+            # the history picture alone can match for different reactions
+            groups[(k, (res["history"], tuple(res["change_counts"])))].append(res)
         elif k == "maxgen":
             groups[(k, tuple(res["change_counts"][-12:]))].append(res)
         elif k == "escape":
             groups[(k, tuple(res["change_counts"]))].append(res)
     print(f"finishing {sum(map(len, groups.values()))} results ({len(groups)} distinct)...", flush=True)
+    counts_dup = sum(map(len, groups.values())) - len(groups)
 
     # 2. classify (quick), keeping the best candidate of each group
     found = collections.defaultdict(list)
@@ -625,7 +628,7 @@ def main():
                     cycle = lambda i: i["hist"][i["res"]["gen"]:i["res"]["gen"] + i["res"]["period"]]
                     items.sort(key=lambda i: (spark_key(cycle(i), a.sort), -i["res"]["period"], i["size"]))
             elif key == "catalyst":
-                items.sort(key=lambda i: (-i["res"]["gen"], i["size"]))
+                items.sort(key=lambda i: (long_last and long_fizzle(i["res"]), -i["res"]["gen"], i["size"]))
             elif key == "maxgen":
                 items.sort(key=lambda i: (i["res"]["change_counts"][-1], i["size"]))
             elif key == "extracted" and a.sort in ("sparky", "open"):
@@ -706,6 +709,8 @@ def main():
                         spark = spark_key(cyc, a.sort)
                     elif key == "catalyst":
                         head = f"catalyst, {len(g0)} cells, reaction lasts {res['gen']} gens"
+                        if long_fizzle(res):
+                            head += f", reaction area {res['history'].split()[2]}"
                         if out_dist and g0 is not None and info.get("still") is not None and info.get("hist"):
                             # as the old spark-converter check: the still life under the shrunk pattern
                             still = frozenset(set(g0) ^ (set(info["hist"][0]) ^ set(info["still"])))
@@ -811,6 +816,8 @@ def main():
     for k, name in names.items():
         if counts[k]:
             print(f"  {counts[k]:4d}  {name}")
+    if counts_dup:
+        print(f"  {counts_dup:4d}  more results with the same rotor or reaction as one above (not listed again)")
     print(f"Saved to {out}")
     if counts["no-spark"] and not a.all:
         print("  (oscillators without a spark in their cycle aren't listed; add --all)")
