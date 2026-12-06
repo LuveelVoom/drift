@@ -2,7 +2,7 @@
 # Tries every wire (A-E idle, plus wA with the domino input converter) in 8 orientations at
 # every offset near the new output spark; success = signal reaches the wire's far end and
 # everything (constellation, catalyst, wire) is exactly restored with the c/4 ship escaping.
-import sys,pickle,time; sys.path.insert(0, "/Users/leo/Desktop/Life tools/Vibecoded life tools/casim")
+import os, sys,pickle,time; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools/lib"))
 import casim as C
 from mrle import parse
 R='B3/S23-a5'

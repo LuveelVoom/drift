@@ -1,5 +1,5 @@
 # brute-force cross-check: small still lifes fully inside the rw3 unknown area
-import sys; sys.path.insert(0, "/Users/leo/Desktop/Life tools/Vibecoded life tools/casim")
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools/lib"))
 import casim as C
 R='B3/S23-a5'
 def cells(p): return set(map(tuple,p.coords()))

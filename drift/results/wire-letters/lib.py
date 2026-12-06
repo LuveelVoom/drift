@@ -1,4 +1,4 @@
-import sys,pickle; sys.path.insert(0,"/Users/leo/Desktop/Life tools/Vibecoded life tools/casim")
+import os, sys,pickle; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tools/lib"))
 import casim as C
 R='B3/S23-a5'
 comps=pickle.load(open('comps.pkl','rb'))

@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0, "/Users/leo/Desktop/Life tools/Vibecoded life tools/casim")
+import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../tools/lib"))
 import casim as C
 from mrle import parse
 R='B3/S23-a5'
